@@ -1,0 +1,39 @@
+# Lernhelfer: lokale Lern-KI mit Quellenangabe (RAG) – App + PostgreSQL/pgvector.
+# Ollama läuft separat (eigener Rechner mit GPU oder lokal), Adresse in .env.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: lernhelfer
+      POSTGRES_PASSWORD: ${DB_PASSWORT:?DB_PASSWORT in .env setzen}
+      POSTGRES_DB: lernhelfer
+    volumes:
+      - dbdaten:/var/lib/postgresql/data
+      - ./app/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lernhelfer"]
+      interval: 5s
+      retries: 10
+    mem_limit: 256m
+    restart: "no"
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATENBANK_URL: postgresql://lernhelfer:${DB_PASSWORT}@db:5432/lernhelfer
+    ports:
+      - "127.0.0.1:${PORT:-8765}:8000"
+    volumes:
+      - ./lerntexte:/lerntexte:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+
+volumes:
+  dbdaten:
