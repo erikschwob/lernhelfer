@@ -1,65 +1,123 @@
 """Web-App: eine Seite mit Frage, Modus-Wahl und Antwort samt Quellen."""
-from html import escape
+import logging
+import threading
+from pathlib import Path
 
-from fastapi import FastAPI, Form
-from fastapi.responses import HTMLResponse
+import psycopg
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from . import einstellungen as E
+from . import modell
 from .antwort import antworten
+from .einlesen import einlesen, zerlegen
+from .modell import ModellFehler
+from .pruefen import anzahl_abschnitte, fehlende_modelle, pruefen
+from .seite import antwort_html, bereitschaft_html, fehler_html, lerntext_seite, lerntexte_seite, seite
 
-app = FastAPI(title="Lernhelfer")
-
-SEITE = """<!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Lernhelfer</title>
-<style>
- body{{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1d2433;background:#f7f8fa}}
- h1{{font-size:1.4rem}} form{{display:grid;gap:.6rem}}
- textarea{{font:inherit;padding:.6rem;border:1px solid #c5cad3;border-radius:6px;min-height:4.5rem}}
- .zeile{{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}}
- button{{font:inherit;padding:.5rem 1.2rem;border:0;border-radius:6px;background:#2357c6;color:#fff;cursor:pointer}}
- .antwort{{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:1rem;margin-top:1.2rem;white-space:pre-wrap}}
- details{{margin-top:.6rem;background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:.5rem .8rem}}
- .quelle{{font-size:.9rem;color:#4a5263}} .genutzt{{border-left:4px solid #2357c6;padding-left:.5rem}}
- small{{color:#6b7280}}
-</style></head><body>
-<h1>Lernhelfer</h1>
-<p><small>Antwortet nur aus den Lerntexten und zeigt, woher die Antwort stammt. Modell: {modell}</small></p>
-<form method="post" action="/">
- <textarea name="frage" required placeholder="z. B. Wie unterscheiden sich while und for?">{frage}</textarea>
- <div class="zeile">
-  <label><input type="radio" name="modus" value="A" {a}> Erklären</label>
-  <label><input type="radio" name="modus" value="B" {b}> Nur Tipp (keine Lösung)</label>
-  <button>Fragen</button>
- </div>
-</form>{ergebnis}
-</body></html>"""
+app = FastAPI(title="Lernhelfer", docs_url=None, redoc_url=None, openapi_url=None)
+log = logging.getLogger("uvicorn.error")
+EINRICHTUNG = Path(__file__).resolve().parent.parent / "START-HIER.html"
+einlesen_sperre = threading.Lock()
+download = {"laeuft": False, "modell": "", "prozent": 0, "fehler": ""}
+download_sperre = threading.Lock()
 
 
-def seite(frage="", modus="A", ergebnis=""):
-    return SEITE.format(modell=escape(E.MODELL), frage=escape(frage), ergebnis=ergebnis,
-                        a="checked" if modus == "A" else "", b="checked" if modus == "B" else "")
+@app.middleware("http")
+async def nur_eigene_seite(request: Request, weiter):
+    """Es gibt keine Anmeldung: Andere Webseiten im selben Browser dürfen hier nichts auslösen."""
+    if request.method == "POST" and request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+        return HTMLResponse("Anfrage von einer fremden Seite abgelehnt.", status_code=403)
+    return await weiter(request)
+
+
+def meldung(e: Exception) -> str:
+    """Verständlicher Text für die Seite; Einzelheiten stehen nur im Protokoll."""
+    log.warning("Anfrage fehlgeschlagen: %s", type(e).__name__, exc_info=e)
+    if isinstance(e, (ModellFehler, ValueError)):
+        return str(e)
+    if isinstance(e, psycopg.errors.DataException):
+        return "Das Embedding-Modell wurde gewechselt. Bitte die Lerntexte neu einlesen."
+    return "Die Datenbank ist nicht erreichbar oder nicht eingerichtet."
 
 
 @app.get("/", response_class=HTMLResponse)
 def start():
-    return seite()
+    return seite(E.MODELL, ergebnis=bereitschaft_html(pruefen(), download))
 
 
 @app.post("/", response_class=HTMLResponse)
 def fragen(frage: str = Form(...), modus: str = Form("A")):
     modus = "B" if modus == "B" else "A"
+    frage = frage.strip()[:1000]
     try:
-        r = antworten(frage[:1000], modus)
-    except Exception as e:  # Modell oder Datenbank nicht erreichbar → verständliche Meldung statt 500
-        return seite(frage, modus, f'<div class="antwort">Fehler: {escape(type(e).__name__)} – läuft Ollama/die Datenbank?</div>')
-    genutzt = {(t.quelle, t.ueberschrift) for t in r["quellen"]}
-    stellen = "".join(
-        f'<div class="quelle {"genutzt" if (t.quelle, t.ueberschrift) in genutzt else ""}">'
-        f"<b>[{n}] {escape(t.ueberschrift)}</b> – {escape(t.quelle)}<br>{escape(t.inhalt[:400])}</div><br>"
-        for n, t in enumerate(r["treffer"], 1))
-    html = (f'<div class="antwort">{escape(r["antwort"])}</div>'
-            f"<details><summary>Gefundene Textstellen ({len(r['treffer'])})</summary>{stellen}</details>")
-    return seite(frage, modus, html)
+        html = antwort_html(antworten(frage, modus), modus)
+    except (ModellFehler, psycopg.Error) as e:
+        html = fehler_html(meldung(e))
+    return seite(E.MODELL, frage, modus, html)
+
+
+@app.post("/einlesen")
+def lerntexte_einlesen():
+    try:
+        with einlesen_sperre:
+            einlesen()
+    except (ModellFehler, ValueError, psycopg.Error) as e:
+        return HTMLResponse(seite(E.MODELL, ergebnis=fehler_html(meldung(e))))
+    return RedirectResponse("/lerntexte", status_code=303)
+
+
+def _dateien() -> dict[str, Path]:
+    return {p.name: p for p in sorted(Path(E.LERNTEXTE).glob("*.md"))}
+
+
+@app.get("/lerntexte", response_class=HTMLResponse)
+def lerntexte():
+    dateien = [(name, zerlegen(p.read_text(encoding="utf-8"), name)) for name, p in _dateien().items()]
+    try:
+        eingelesen = anzahl_abschnitte()
+    except psycopg.Error:
+        eingelesen = 0
+    return lerntexte_seite(dateien, eingelesen)
+
+
+@app.get("/lerntexte/{name}", response_class=HTMLResponse)
+def lerntext(name: str):
+    pfad = _dateien().get(name)      # nur Namen aus dem Ordner, kein frei wählbarer Pfad
+    if not pfad:
+        raise HTTPException(404, "Diesen Lerntext gibt es nicht.")
+    return lerntext_seite(name, pfad.read_text(encoding="utf-8"))
+
+
+@app.get("/einrichtung")
+def einrichtung():
+    return FileResponse(EINRICHTUNG, media_type="text/html")
+
+
+def _modelle_laden(namen: list[str]):
+    try:
+        for name in namen:
+            download.update(modell=name, prozent=0)
+            modell.laden(name, lambda p: download.update(prozent=p))
+    except ModellFehler as e:
+        download["fehler"] = str(e)
+    finally:
+        download["laeuft"] = False
+
+
+@app.post("/modelle-laden")
+def modelle_laden():
+    """Lädt nur die beiden Modelle, die in .env stehen."""
+    with download_sperre:
+        if not download["laeuft"] and E.MODELL_API == "ollama" and (namen := fehlende_modelle()):
+            download.update(laeuft=True, modell=namen[0], prozent=0, fehler="")
+            threading.Thread(target=_modelle_laden, args=(namen,), daemon=True).start()
+    return RedirectResponse("/", status_code=303)
+
+
+@app.get("/fortschritt")
+def fortschritt():
+    return download
 
 
 @app.get("/gesund")

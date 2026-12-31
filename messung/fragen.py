@@ -15,7 +15,7 @@ FRAGEN = [
     F("Was ist der Unterschied zwischen = und ==?", "02-verzweigungen.md", ["zuweisung"], []),
     F("Welche Werte gelten in Python als falsch?", "02-verzweigungen.md", ["none", "leer", "0"], ["[]", "\"\""]),
     F("Wann nehme ich while statt for?", "03-schleifen.md", ["nicht klar", "vorher nicht", "unbekannt", "wie oft"], []),
-    F("Welche Zahlen liefert range(5)?", "03-schleifen.md", ["0, 1, 2, 3, 4", "0 bis 4"], ["0, 1, 2, 3, 4", "0 bis 4"]),
+    F("Welche Zahlen liefert range(5)?", "03-schleifen.md", ["0, 1, 2, 3, 4", "0, 1, 2, 3 und 4", "0 bis 4"], ["0, 1, 2, 3, 4", "0, 1, 2, 3 und 4", "0 bis 4"]),
     F("Was macht continue in einer Schleife?", "03-schleifen.md", ["überspring", "nächsten"], []),
     F("Wie bekomme ich in einer for-Schleife Zähler und Element gleichzeitig?", "03-schleifen.md", ["enumerate"], ["enumerate("]),
     F("Was ist der Unterschied zwischen sort() und sorted()?", "04-listen-dictionaries.md", ["neue"], []),

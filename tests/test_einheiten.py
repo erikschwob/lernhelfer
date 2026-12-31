@@ -53,3 +53,8 @@ def test_dreissig_fragen_wohlgeformt():
     for f in FRAGEN:
         assert f["muss"], f["frage"]
         assert f["quelle"] is None or f["quelle"] in dateien, f["quelle"]
+
+
+def test_leere_modellantwort_wird_gemeldet():
+    r = antworten("Schleife?", suche=lambda f, art: T, chat=lambda *a: " ")
+    assert "keine Antwort" in r["antwort"] and r["quellen"] == []

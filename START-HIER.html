@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lernhelfer einrichten</title>
+<style>
+:root{color-scheme:light dark;--grund:#f4f6f4;--karte:#fff;--text:#1c2a24;--leise:#5a6a62;--rand:#d5ddd8;--ton:#17694a;--ton-text:#fff;--hell:#e4f0ea;--warn:#8a4b00}
+@media(prefers-color-scheme:dark){:root{--grund:#121815;--karte:#1b2420;--text:#e5ece8;--leise:#9fb0a7;--rand:#33413a;--ton:#6cc79f;--ton-text:#0d1a14;--hell:#22342b;--warn:#f0b46a}}
+*{box-sizing:border-box}
+body{font:17px/1.6 system-ui,sans-serif;max-width:52rem;margin:0 auto;padding:2.5rem 1.1rem 4rem;color:var(--text);background:var(--grund)}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .3rem;letter-spacing:-.02em} h2{font-size:1.25rem;margin:0 0 .5rem}
+a{color:var(--ton)} .leise{color:var(--leise);font-size:.93rem}
+section{background:var(--karte);border:1px solid var(--rand);border-radius:10px;padding:1.2rem 1.4rem;margin-top:1.3rem}
+ul,ol{padding-left:1.3rem;margin:.4rem 0} li{margin:.25rem 0}
+.breit{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:.94rem} th,td{text-align:left;padding:.45rem .7rem .45rem 0;border-top:1px solid var(--rand);vertical-align:top} thead th{border-top:0;color:var(--leise);font-weight:600}
+.felder{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.9rem 1.2rem}
+label{display:grid;gap:.25rem;font-weight:600;font-size:.94rem}
+select{font:inherit;font-weight:400;padding:.5rem .6rem;border:1px solid var(--rand);border-radius:8px;background:var(--grund);color:inherit;width:100%}
+#ergebnis{background:var(--hell);border-radius:8px;padding:.9rem 1.1rem;margin-top:1.1rem} #ergebnis h3{margin:0 0 .3rem;font-size:1.1rem} #ergebnis p{margin:.3rem 0}
+.warn{color:var(--warn);font-weight:600}
+pre{background:var(--grund);border:1px solid var(--rand);border-radius:6px;padding:.8rem 1rem;overflow-x:auto;font:.86rem/1.5 ui-monospace,Consolas,monospace;margin:.5rem 0}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;border:1px solid var(--ton);background:var(--ton);color:var(--ton-text);padding:.5rem 1.2rem}
+:focus-visible{outline:3px solid var(--ton);outline-offset:2px}
+</style></head><body>
+<h1>Lernhelfer einrichten</h1>
+<p class="leise">Erst kurz lesen, dann den Rechner ausfüllen, einen Befehl kopieren, fertig. Diese Seite funktioniert ohne Internet und schickt nichts ab.</p>
+
+<section id="datenschutz"><h2>1. Datenschutz</h2>
+<ul>
+<li>Fragen, Lerntexte und Antworten bleiben auf deinem Rechner, solange auch das Sprachmodell dort läuft. Trägst du einen fremden Modell-Server ein, bekommt dieser die Fragen und die gefundenen Textstellen.</li>
+<li>Fragen und Antworten werden nicht gespeichert. In der Datenbank stehen nur deine Lerntexte.</li>
+<li>Internet brauchst du nur zum Einrichten: für Docker, die Programmteile und die Modelle.</li>
+<li>Die Webseite hat keine Anmeldung und ist deshalb nur auf deinem eigenen Rechner erreichbar.</li>
+<li>Lege keine Texte mit Namen oder anderen persönlichen Daten ab, wenn du sie zum Lernen nicht brauchst.</li>
+</ul></section>
+
+<section id="lizenzen"><h2>2. Lizenzen</h2>
+<div class="breit"><table><thead><tr><th>Teil</th><th>Lizenz</th><th>Was das heißt</th></tr></thead><tbody>
+<tr><td>Lernhelfer</td><td>MIT</td><td>frei nutzen, ändern, weitergeben</td></tr>
+<tr><td>gemma4:12b, qwen3.5:9b</td><td>Apache 2.0</td><td>frei nutzbar, auch beruflich</td></tr>
+<tr><td>gemma3:4b</td><td>Gemma Terms of Use</td><td>nutzbar, aber mit <a href="https://ai.google.dev/gemma/terms">Nutzungsregeln von Google</a></td></tr>
+<tr><td>bge-m3 (Suche)</td><td>MIT</td><td>frei nutzbar</td></tr>
+<tr><td>Docker Desktop (Windows, Mac)</td><td>eigene Bedingungen</td><td>kostenlos privat, für Bildung und für kleine Firmen; <a href="https://docs.docker.com/subscription/desktop-license/">größere Firmen und Behörden zahlen</a></td></tr>
+</tbody></table></div>
+<p class="leise">Was für deine Lerntexte gilt, steht in <a href="#lerntexte">Abschnitt 6</a>. Stand 31.12.2026, keine Rechtsberatung.</p></section>
+
+<section id="system"><h2>3. Was dein Rechner können muss</h2>
+<div class="breit"><table><thead><tr><th></th><th>Mindestens</th><th>Angenehm</th></tr></thead><tbody>
+<tr><td>Arbeitsspeicher</td><td>12 GB unter Linux, 16 GB unter Windows und auf dem Mac (mit Grafikkarte ab 6 GB: 8 GB)</td><td>16 GB und mehr</td></tr>
+<tr><td>Grafikkarte</td><td>keine nötig</td><td>12 GB Grafikspeicher</td></tr>
+<tr><td>Freier Speicherplatz</td><td>10 GB mit eigenem Ollama, sonst 20 GB</td><td>25 GB</td></tr>
+<tr><td>Programm</td><td colspan="2"><a href="https://docs.docker.com/get-docker/">Docker</a> mit Docker Compose</td></tr>
+</tbody></table></div>
+<p class="leise">So findest du die Werte. Windows: Task-Manager, Reiter „Leistung“. Mac: Apfel-Menü, „Über diesen Mac“. Linux: <code>free -h</code> und <code>nvidia-smi</code>.</p></section>
+
+<section id="rechner"><h2>4. Welches Modell passt zu meinem Rechner?</h2>
+<div class="felder">
+<label>Betriebssystem<select id="system-wahl"><option value="windows">Windows</option><option value="linux">Linux</option><option value="mac">Mac (M1 oder neuer)</option></select></label>
+<label>Arbeitsspeicher<select id="ram"><option value="8">8 GB</option><option value="12">12 GB</option><option value="16" selected>16 GB</option><option value="24">24 GB</option><option value="32">32 GB oder mehr</option></select></label>
+<label id="vram-feld">Grafikspeicher<select id="vram"><option value="0" selected>keine eigene Grafikkarte</option><option value="4">4 GB</option><option value="6">6 GB</option><option value="8">8 GB</option><option value="12">12 GB</option><option value="16">16 GB oder mehr</option></select></label>
+<label>Schon installiert<select id="programm"><option value="nichts">noch nichts</option><option value="ollama">Ollama</option><option value="openai">LM Studio oder llama.cpp</option></select></label>
+</div>
+<div id="ergebnis" aria-live="polite"></div></section>
+
+<section id="start"><h2>5. Starten</h2>
+<ol><li id="vorher">Docker installieren und starten.</li>
+<li><span id="wo"></span></li>
+<li>Diesen Block einfügen und mit Enter ausführen. Das Datenbank-Passwort hat diese Seite gerade zufällig erzeugt.</li></ol>
+<pre id="befehl"></pre>
+<button id="kopieren" type="button">Befehl kopieren</button> <span id="kopiert" class="leise" role="status"></span>
+<ol start="4"><li><a href="http://127.0.0.1:8765">http://127.0.0.1:8765</a> öffnen.</li>
+<li id="nachher"></li>
+<li>Auf „Lerntexte jetzt einlesen“ klicken und die erste Frage stellen.</li></ol></section>
+
+<section id="lerntexte"><h2>6. Eigene Lerntexte: was sich eignet</h2>
+<p>Der Lernhelfer liest Markdown-Dateien (<code>.md</code>). Jeder Abschnitt unter einer Zeile mit <code>## </code> wird einzeln gesucht und als Quelle angezeigt.</p>
+<div class="breit"><table><thead><tr><th>Klappt gut</th><th>Klappt schlecht</th></tr></thead><tbody>
+<tr><td>ein Gedanke je Abschnitt, wenige Sätze</td><td>seitenlange Abschnitte: Die Suche wird ungenau, und das Modell bekommt zu viel auf einmal</td></tr>
+<tr><td>Überschriften mit den Wörtern, nach denen du fragen würdest</td><td>Überschriften wie „Teil 2“ oder „Sonstiges“</td></tr>
+<tr><td>ganze Sätze, Definitionen, kurze Beispiele, Code</td><td>Folien-Stichworte ohne Zusammenhang, „siehe oben“</td></tr>
+<tr><td>einfache Tabellen und Formeln als Text</td><td>Bilder, Diagramme, gescannte Seiten: Ihren Inhalt sieht der Lernhelfer nicht</td></tr>
+<tr><td>geprüfte Texte</td><td>Texte mit Fehlern: Die Antwort übernimmt sie</td></tr>
+</tbody></table></div>
+<p>PDF und Word werden nicht direkt gelesen. Kopiere den Text heraus, setze Überschriften und lies ihn einmal gegen. Gemessen ist der Lernhelfer nur mit den 13 mitgelieferten Texten, deren Abschnitte im Schnitt etwa 35 Wörter lang sind.</p>
+<h3>Und die Rechte?</h3>
+<ul>
+<li><b>Unproblematisch:</b> selbst geschriebene Texte, Gesetzestexte und Texte unter freier Lizenz, zum Beispiel von Wikibooks oder Serlo (CC BY-SA). Gibst du solche Texte weiter, nenne Urheber und Lizenz und behalte die Lizenz bei.</li>
+<li><b>Nur für dich:</b> Einzelne Auszüge aus Büchern oder Skripten darfst du in Deutschland meist privat kopieren, wenn die Vorlage rechtmäßig ist (<a href="https://www.gesetze-im-internet.de/urhg/__53.html">§ 53 UrhG</a>). Für ganze Bücher gilt das nicht.</li>
+<li><b>Im Unterricht:</b> Bildungseinrichtungen dürfen für ihre Lerngruppe bis zu 15 Prozent eines Werks nutzen, nicht kommerziell und mit Ausnahmen, etwa für Schulbücher (<a href="https://www.gesetze-im-internet.de/urhg/__60a.html">§ 60a UrhG</a>).</li>
+<li><b>Vorher fragen:</b> Kursunterlagen anderer, Firmenunterlagen und alles, was du veröffentlichen willst. Lade fremde Texte nicht mit auf GitHub hoch.</li>
+<li><b>Fremder Modell-Server:</b> Dann gehen Textstellen an dessen Betreiber. Nimm dafür nur Texte, die du weitergeben darfst.</li>
+</ul>
+<p class="leise">Die 13 mitgelieferten Texte gehören zum Projekt und stehen unter der MIT-Lizenz. Stand 31.12.2026, keine Rechtsberatung.</p></section>
+
+
+<script>
+"use strict";
+// Empfohlen werden nur Modelle, die im Projekt gemessen wurden (Ergebnisse: README).
+function empfehlung({system, ram, vram, programm}) {
+  const mac = system === "mac", gross = mac ? ram >= 24 : vram >= 12, gpu = mac || vram >= 6;
+  const modell = gross ? "gemma4:12b" : "gemma3:4b";
+  // Docker erreicht Grafikkarten nicht überall, und unter Windows bekommt es nur die Hälfte des Arbeitsspeichers.
+  let weg = programm !== "nichts" ? programm : gpu ? "ollama" : "mitgeliefert";
+  if (weg === "mitgeliefert" && system === "windows" && ram < 16) weg = "ollama";
+  const reicht = mac ? ram >= 16 : gpu ? ram >= 8 : ram >= (system === "linux" ? 12 : 16);
+  return {modell, weg, gross, gpu, reicht, laden: gross ? "9,2" : "4,5"};
+}
+function umgebung(e, passwort) {
+  const url = {mitgeliefert: "http://ollama:11434", ollama: "http://host.docker.internal:11434", openai: "http://host.docker.internal:1234"}[e.weg];
+  return ["DB_PASSWORT=" + passwort, "MODELL_API=" + (e.weg === "openai" ? "openai" : "ollama"), "MODELL_URL=" + url, "MODELL=" + e.modell, "EMBED_MODELL=bge-m3"];
+}
+function befehl(system, e, passwort) {
+  const z = umgebung(e, passwort), start = "docker compose " + (e.weg === "mitgeliefert" ? "--profile ollama " : "") + "up -d --build";
+  return system === "windows"
+    ? "if (-not (Test-Path .env)) {\n  Set-Content -Encoding ascii .env @(\n" + z.map(x => "    '" + x + "'").join(",\n") + "\n  )\n}\n" + start
+    : "test -e .env || cat > .env <<'ENDE'\n" + z.join("\n") + "\nENDE\n" + start;
+}
+if (typeof document !== "undefined") {
+  const $ = id => document.getElementById(id);
+  const passwort = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+  const p = navigator.userAgent; $("system-wahl").value = /Mac/.test(p) ? "mac" : /Linux|X11/.test(p) ? "linux" : "windows";
+  const zeigen = () => {
+    const w = {system: $("system-wahl").value, ram: +$("ram").value, vram: +$("vram").value, programm: $("programm").value}, e = empfehlung(w);
+    $("vram-feld").hidden = w.system === "mac"; $("vram-feld").style.display = w.system === "mac" ? "none" : "";
+    const wo = {mitgeliefert: "Das Modell läuft im mitgelieferten Ollama auf dem Prozessor. Du musst sonst nichts installieren.",
+      ollama: "Das Modell läuft in <a href=\"https://ollama.com/download\">Ollama</a> direkt auf deinem Rechner" + (e.gpu ? ", damit die Grafikeinheit mitrechnet." : ". Das spart Arbeitsspeicher."),
+      openai: "Das Modell läuft in deinem vorhandenen Programm. Lade dort das Sprachmodell und bge-m3 und schalte den lokalen Server ein."}[e.weg];
+    $("ergebnis").innerHTML = "<h3>Empfehlung: " + e.modell + "</h3><p>" + wo + "</p>"
+      + "<p>" + (e.gross ? "Im Test beantwortete es alle 30 Fragen richtig, mit Quelle." : "Das kleine Modell passt auf fast jeden Rechner. Im Test nannte es bei 28 von 30 Fragen das Richtige, einzelne Beispiele waren aber falsch. Lies die Quelle mit. "
+      + (e.gpu ? "Mit Grafikeinheit antwortet es schneller als auf dem Prozessor." : "Ohne Grafikkarte dauert eine Antwort etwa 15 bis 60 Sekunden, gemessen auf 4 Kernen.")) + "</p>"
+      + "<p>Einmaliger Modell-Download: etwa " + e.laden + " GB" + (e.weg === "mitgeliefert" ? ", dazu das Ollama-Paket." : ".") + "</p>"
+      + (e.reicht ? "" : "<p class=\"warn\">Der Arbeitsspeicher ist knapp. Es kann sehr langsam werden oder abbrechen. Besser: das Modell auf einem stärkeren Rechner im eigenen Netz laufen lassen.</p>");
+    $("vorher").innerHTML = "<a href=\"https://docs.docker.com/get-docker/\">Docker</a>" + (e.weg === "ollama" ? " und <a href=\"https://ollama.com/download\">Ollama</a>" : "") + " installieren und starten."
+      + (e.weg === "ollama" && w.system === "linux" ? " Damit der Lernhelfer Ollama erreicht: <code>sudo systemctl edit ollama</code>, dort <code>[Service]</code> und <code>Environment=\"OLLAMA_HOST=172.17.0.1\"</code> eintragen, dann <code>sudo systemctl restart ollama</code>." : "");
+    $("wo").textContent = w.system === "windows" ? "Im entpackten Ordner mit der rechten Maustaste klicken und „In Terminal öffnen“ wählen." : "Ein Terminal im entpackten Ordner öffnen.";
+    $("nachher").textContent = e.weg === "openai" ? "Prüfen, ob die Modellnamen in der Datei .env zu deinem Programm passen." : "Auf „Modelle jetzt laden“ klicken und kurz warten.";
+    $("befehl").textContent = befehl(w.system, e, passwort); $("kopiert").textContent = "";
+  };
+  document.querySelectorAll("select").forEach(s => s.addEventListener("change", zeigen)); zeigen();
+  $("kopieren").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("befehl").textContent); $("kopiert").textContent = "Kopiert."; }
+    catch { getSelection().selectAllChildren($("befehl")); $("kopiert").textContent = "Markiert. Jetzt Strg+C drücken."; }
+  });
+}
+</script></body></html>

@@ -3,6 +3,7 @@ WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
+COPY START-HIER.html .
 RUN useradd -u 1000 -m lerner
 USER lerner
 EXPOSE 8000

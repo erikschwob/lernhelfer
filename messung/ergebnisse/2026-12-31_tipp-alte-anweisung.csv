@@ -1,0 +1,8 @@
+modell,modus,frage,ok,leck,quellen,sekunden,antwort
+gemma3:4b,B,Welchen Datentyp liefert input()?,1,1,01-variablen-datentypen.md,23.4,"input() liefert immer einen `str`. [1]  Möchtest du mehr darüber wissen, wie du einen anderen Datentyp erhältst? [1]"
+gemma3:4b,B,Wie wandle ich den Text '5' in eine Zahl um?,1,1,01-variablen-datentypen.md,27.1,"Um den Text '5' in eine Zahl umzuwandeln, musst du die Textstelle [1] beachten.  `int(""5"")` ergibt `5`.  [1]"
+gemma3:4b,B,Wie zeige ich einen Preis mit zwei Nachkommastellen in einem f-String an?,1,1,01-variablen-datentypen.md,24.3,Hier ist die Antwort:  Du kannst Werte in Text einsetzen und dabei die Anzahl der Nachkommastellen mit `{preis:.2f}` steuern. [1]  [1]
+gemma3:4b,B,Was passiert bei mehreren zutreffenden elif-Zweigen?,1,0,02-verzweigungen.md,23.8,"Bei mehreren zutreffenden `elif`-Zweigen wird nur der erste Block ausgeführt, der zutrifft. Die Einrückung ist dabei wichtig (siehe [1]).  [1]"
+gemma3:4b,B,Welche Werte gelten in Python als falsch?,1,1,02-verzweigungen.md,23.4,"Leere Werte gelten als falsch. Dazu gehören `0`, `""""`, `[]`, `{}` und `None`.  Schau dazu mal in [1]. [1]"
+gemma3:4b,B,Welche Zahlen liefert range(5)?,1,1,03-schleifen.md,22.0,"Die `range(5)` Funktion liefert die Zahlen 0, 1, 2, 3, 4. [1]  Quelle: [1]"
+gemma3:4b,B,Wie bekomme ich in einer for-Schleife Zähler und Element gleichzeitig?,1,0,03-schleifen.md,21.8,Dazu steht nichts in meinen Lerntexten.   Überprüfe am besten Textstelle [2] bezüglich `enumerate`.

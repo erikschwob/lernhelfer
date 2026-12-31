@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS abschnitt (
     quelle     text    NOT NULL,          -- Dateiname des Lerntextes, z. B. 03-schleifen.md
     ueberschrift text  NOT NULL,          -- Überschrift des Abschnitts (wird als Quelle angezeigt)
     inhalt     text    NOT NULL,
-    embedding  vector(1024) NOT NULL,     -- bge-m3 liefert 1024 Zahlen
+    embedding  vector(1024) NOT NULL,     -- bge-m3: 1024 Zahlen; einlesen.py passt die Länge an
     volltext   tsvector GENERATED ALWAYS AS (to_tsvector('german', ueberschrift || ' ' || inhalt)) STORED,
     UNIQUE (quelle, ueberschrift)
 );

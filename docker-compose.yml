@@ -1,5 +1,6 @@
 # Lernhelfer: lokale Lern-KI mit Quellenangabe (RAG) – App + PostgreSQL/pgvector.
-# Ollama läuft separat (eigener Rechner mit GPU oder lokal), Adresse in .env.
+# Das Sprachmodell läuft getrennt; Adresse und Schnittstelle stehen in .env (Ollama, LM Studio, llama.cpp, vLLM …).
+# Ohne eigenes Ollama:  docker compose --profile ollama up -d   startet eines mit (Image etwa 9 GB, rechnet auf der CPU).
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -24,8 +25,10 @@ services:
       DATENBANK_URL: postgresql://lernhelfer:${DB_PASSWORT}@db:5432/lernhelfer
     ports:
       - "127.0.0.1:${PORT:-8765}:8000"
+    extra_hosts: ["host.docker.internal:host-gateway"]   # damit ein Modell auf dem eigenen Rechner auch unter Linux erreichbar ist
     volumes:
       - ./lerntexte:/lerntexte:ro
+      - ./messung:/srv/messung
     depends_on:
       db:
         condition: service_healthy
@@ -35,5 +38,18 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: "no"
 
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:0.40.26
+    environment:
+      OLLAMA_NUM_PARALLEL: 1
+      LLAMA_ARG_CACHE_RAM: 0      # Prompt-Zwischenspeicher aus: er wächst mit jeder Frage, bis mem_limit den Container beendet
+    volumes:
+      - modelle:/root/.ollama
+    mem_limit: ${OLLAMA_RAM:-6g}
+    cpus: ${OLLAMA_KERNE:-4}
+    restart: "no"
+
 volumes:
+  modelle:
   dbdaten:
