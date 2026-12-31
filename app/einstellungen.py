@@ -15,6 +15,8 @@ MODELL = _wert("MODELL", "gemma4:12b")
 EMBED_MODELL = _wert("EMBED_MODELL", "bge-m3")
 TREFFER = int(_wert("TREFFER", "4"))
 LERNTEXTE = _wert("LERNTEXTE", "/lerntexte")
+# Unter diesen Namen darf die Seite aufgerufen werden (ohne Port, durch Komma getrennt).
+ERLAUBTE_HOSTS = [h.strip() for h in _wert("ERLAUBTE_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()]
 
 if MODELL_API not in ("ollama", "openai"):
     raise SystemExit("MODELL_API muss „ollama“ oder „openai“ sein")

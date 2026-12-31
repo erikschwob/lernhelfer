@@ -6,6 +6,7 @@ from pathlib import Path
 import psycopg
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import einstellungen as E
 from . import modell
@@ -23,12 +24,25 @@ download = {"laeuft": False, "modell": "", "prozent": 0, "fehler": ""}
 download_sperre = threading.Lock()
 
 
+def _eigene_herkunft(request: Request) -> bool:
+    """Neuere Browser schicken Sec-Fetch-Site, ältere nur Origin. Fehlt beides, war es kein Browser (z. B. curl)."""
+    herkunft = request.headers.get("sec-fetch-site")
+    if herkunft:
+        return herkunft in ("same-origin", "none")
+    origin = request.headers.get("origin")
+    return origin is None or origin.split("://", 1)[-1] == request.headers.get("host")
+
+
 @app.middleware("http")
 async def nur_eigene_seite(request: Request, weiter):
     """Es gibt keine Anmeldung: Andere Webseiten im selben Browser dürfen hier nichts auslösen."""
-    if request.method == "POST" and request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+    if request.method == "POST" and not _eigene_herkunft(request):
         return HTMLResponse("Anfrage von einer fremden Seite abgelehnt.", status_code=403)
     return await weiter(request)
+
+
+# Zuletzt hinzugefügt = läuft zuerst. Schützt vor DNS-Rebinding: Eine fremde Adresse, die auf 127.0.0.1 zeigt, wird abgelehnt.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=E.ERLAUBTE_HOSTS, www_redirect=False)
 
 
 def meldung(e: Exception) -> str:

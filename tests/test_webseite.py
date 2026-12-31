@@ -11,7 +11,7 @@ from app.seite import antwort_html, bereitschaft_html, formatieren
 from app.suche import Treffer
 
 T = Treffer("03-schleifen.md", "for-Schleife", "for läuft über <b>…", 0.9)
-web = TestClient(main.app)
+web = TestClient(main.app, base_url="http://127.0.0.1:8765")
 
 
 def test_formatieren_maskiert_html():
@@ -71,6 +71,19 @@ def test_fremde_webseite_darf_nichts_ausloesen(monkeypatch):
     monkeypatch.setattr(main, "einlesen", lambda: pytest.fail("darf nicht laufen"))
     for herkunft in ("cross-site", "same-site"):
         assert web.post("/einlesen", headers={"Sec-Fetch-Site": herkunft}).status_code == 403
+
+
+def test_herkunft_ohne_sec_fetch_site(monkeypatch):
+    monkeypatch.setattr(main, "einlesen", lambda: 1)
+    senden = lambda **kopf: web.post("/einlesen", headers=kopf, follow_redirects=False).status_code
+    assert senden(Origin="http://boese.example") == 403 and senden(Origin="null") == 403
+    assert senden(Origin="http://127.0.0.1:8765") == 303 and senden() == 303
+
+
+def test_fremder_hostname_wird_abgelehnt():
+    for pfad in ("/einrichtung", "/lerntexte"):
+        assert web.get(pfad, headers={"Host": "boese.example:8765"}).status_code == 400
+    assert web.get("/einrichtung", headers={"Host": "localhost:8765"}).status_code == 200
 
 
 def test_lerntexte_anzeigen(monkeypatch, tmp_path):

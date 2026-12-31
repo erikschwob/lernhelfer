@@ -91,6 +91,7 @@ auf „Neu einlesen“ klicken. Das ist auch nach einem Wechsel des Embedding-Mo
 - Internet braucht es nur zum Einrichten: für Docker, die Programmteile und die Modelle.
 - Die Seite ist nur auf dem eigenen Rechner erreichbar (`127.0.0.1`) und hat **keine Anmeldung**. Nicht ungeschützt ins Internet stellen.
 - Andere Webseiten im selben Browser können nichts auslösen: Solche Anfragen lehnt die App ab.
+- Die Seite antwortet nur unter `127.0.0.1` und `localhost`. Weitere Namen trägst du als `ERLAUBTE_HOSTS` (mit Komma getrennt) in `.env` ein.
 - Zugangsdaten stehen nur in `.env`, und die ist von Git ausgeschlossen.
 - Antworten und Lerntexte werden vor der Anzeige maskiert, eingeschleustes HTML wird nicht ausgeführt.
 
